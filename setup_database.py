@@ -36,6 +36,54 @@ def create_database():
         print("3. Check if you can access phpMyAdmin at http://localhost/phpmyadmin")
         return False
 
+def update_tables():
+    """Update the existing tables in the database"""
+    try:
+        connection = mysql.connector.connect(
+            host='localhost',
+            user='root',
+            password='',
+            database='event_registration'
+        )
+        
+        if connection.is_connected():
+            cursor = connection.cursor()
+
+            # Add admin_id column to events table
+            try:
+                cursor.execute("""
+                    ALTER TABLE events 
+                    ADD COLUMN admin_id INT,
+                    ADD FOREIGN KEY (admin_id) REFERENCES admins(id)
+                """)
+                print("✅ Added admin_id column to events table!")
+            except Error as e:
+                if "Duplicate column name" in str(e):
+                    print("ℹ️ admin_id column already exists in events table")
+                else:
+                    raise e
+
+            try:
+                cursor.execute("""
+                    ALTER TABLE events 
+                    ADD COLUMN event_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+                """)
+                print("✅ Added event_date column to events table!")
+            except Error as e:
+                if "Duplicate column name" in str(e):
+                    print("ℹ️ event_date column already exists in events table")
+                else:
+                    raise e
+
+            connection.commit()
+            cursor.close()
+            connection.close()
+            return True
+            
+    except Error as e:
+        print(f"❌ Error updating tables: {e}")
+        return False
+
 def create_tables():
     """Create the required tables in the database"""
     try:
@@ -62,7 +110,7 @@ def create_tables():
             """)
             print("✅ Table 'admins' created successfully!")
             
-            # Create events table
+            # Create events table with admin_id
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS events (
                     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -71,7 +119,10 @@ def create_tables():
                     location VARCHAR(255) NOT NULL,
                     price DECIMAL(10,2) NOT NULL,
                     description TEXT,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    event_date DATETIME NOT NULL,
+                    admin_id INT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (admin_id) REFERENCES admins(id)
                 )
             """)
             print("✅ Table 'events' created successfully!")
@@ -109,6 +160,7 @@ def main():
     print("This script will:")
     print("1. Create the 'event_registration' database")
     print("2. Create all required tables")
+    print("3. Update existing tables if needed")
     print()
     
     input("Press Enter to continue...")
@@ -118,9 +170,14 @@ def main():
     if create_database():
         # Create tables
         if create_tables():
-            print()
-            print("🎉 Database setup completed successfully!")
-            print("You can now run the application with: python app.py")
+            # Update tables for existing databases
+            if update_tables():
+                print()
+                print("🎉 Database setup completed successfully!")
+                print("You can now run the application with: python app.py")
+            else:
+                print()
+                print("❌ Failed to update tables!")
         else:
             print()
             print("❌ Failed to create tables!")

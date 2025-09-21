@@ -24,13 +24,18 @@
 
         <div class="event-detail-info">
             <div class="info-item">
+                <strong>Date & Time:</strong>
+                <span>📅 {{ event.event_date.strftime('%B %d, %Y at %I:%M %p') }}</span>
+            </div>
+
+            <div class="info-item">
                 <strong>Location:</strong>
                 <span>📍 {{ event.location }}</span>
             </div>
             
             <div class="info-item">
                 <strong>Price:</strong>
-                <span>💰 ${{ "%.2f"|format(event.price) }}</span>
+                <span>💰 Rs {{ "%.2f"|format(event.price) }}</span>
             </div>
             
             <div class="info-item">

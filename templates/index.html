@@ -6,10 +6,22 @@
 <div class="hero">
     <h1>Welcome to Events Nepal</h1>
     <p>Discover and register for amazing events happening around you!</p>
+    
+    <!-- Quick Search -->
+    <div class="quick-search" style="margin-top: 30px; max-width: 600px; margin-left: auto; margin-right: auto;">
+        <form method="GET" action="{{ url_for('search_events') }}" style="display: flex; gap: 10px; align-items: center;">
+            <input type="text" name="q" placeholder="Search events..." style="flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 5px; font-size: 16px;">
+            <input type="text" name="location" placeholder="Location..." style="flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 5px; font-size: 16px;">
+            <button type="submit" style="padding: 12px 24px; background: #3498db; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px;">Search</button>
+        </form>
+    </div>
 </div>
 
 <div class="events-section">
-    <h2>Available Events</h2>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2>Available Events</h2>
+        <a href="{{ url_for('search_events') }}" style="color: #3498db; text-decoration: none; font-weight: bold;">Advanced Search →</a>
+    </div>
     
     {% if events %}
         <div class="events-grid">
@@ -27,8 +39,9 @@
                     
                     <div class="event-content">
                         <h3 class="event-title">{{ event.name }}</h3>
+                        <p class="event-date">📅 {{ event.event_date.strftime('%B %d, %Y at %I:%M %p') }}</p>
                         <p class="event-location">📍 {{ event.location }}</p>
-                        <p class="event-price">💰 ${{ "%.2f"|format(event.price) }}</p>
+                        <p class="event-price">💰 Rs {{ "%.2f"|format(event.price) }}</p>
                         <p class="event-description">{{ event.description[:100] }}{% if event.description|length > 100 %}...{% endif %}</p>
                         
                         <div class="event-actions">

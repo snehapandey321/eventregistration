@@ -7,35 +7,41 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    <nav class="navbar">
-        <div class="nav-container">
-            <a href="{{ url_for('index') }}" class="nav-logo">Events Nepal</a>
-            <div class="nav-menu">
-                <a href="{{ url_for('index') }}" class="nav-link">Home</a>
-                {% if 'admin_id' in session %}
-                    <a href="{{ url_for('admin_dashboard') }}" class="nav-link">Dashboard</a>
-                    <a href="{{ url_for('add_event') }}" class="nav-link">Add Event</a>
-                    <a href="{{ url_for('admin_logout') }}" class="nav-link">Logout</a>
-                {% else %}
-                    <a href="{{ url_for('admin_register') }}" class="nav-link">Register as Organizer</a>
-                    <a href="{{ url_for('admin_login') }}" class="nav-link">Admin Login</a>
-                {% endif %}
+    {% block navbar %}
+    <nav class="navbar" style="background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%); padding: 15px 0;">
+        <div class="nav-container" style="max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 0 20px;">
+            <a href="{{ url_for('index') }}" class="nav-logo" style="color: white; font-size: 1.8em; font-weight: bold; text-decoration: none;">Events Nepal</a>
+            <div class="nav-menu" style="display: flex; align-items: center; gap: 30px;">
+                <a href="{{ url_for('index') }}" class="nav-link" style="color: white; text-decoration: none; display: flex; align-items: center; gap: 5px;">
+                    <span style="font-size: 1.2em;">🏠</span> Home
+                </a>
+                <a href="{{ url_for('search_events') }}" class="nav-link" style="color: white; text-decoration: none; display: flex; align-items: center; gap: 5px;">
+                    <span style="font-size: 1.2em;">🔍</span> Search Events
+                </a>
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <div style="width: 1px; height: 20px; background: white; opacity: 0.5;"></div>
+                    {% if 'super_admin_id' in session %}
+                        <a href="{{ url_for('super_admin_dashboard') }}" class="nav-link" style="color: white; text-decoration: none;">Dashboard</a>
+                        <a href="{{ url_for('unified_logout') }}" class="nav-link" style="color: white; text-decoration: none;">Logout</a>
+                    {% elif 'admin_id' in session %}
+                        <a href="{{ url_for('admin_dashboard') }}" class="nav-link" style="color: white; text-decoration: none;">Dashboard</a>
+                        <a href="{{ url_for('unified_logout') }}" class="nav-link" style="color: white; text-decoration: none;">Logout</a>
+                    {% elif 'user_id' in session %}
+                        <span style="color: white; font-weight: bold;">{{ session.user_name }}</span>
+                        <a href="{{ url_for('user_dashboard') }}" class="nav-link" style="color: white; text-decoration: none;">My Events</a>
+                        <a href="{{ url_for('unified_logout') }}" class="nav-link" style="color: white; text-decoration: none;">Logout</a>
+                    {% else %}
+                        <a href="{{ url_for('user_register') }}" class="nav-link" style="color: white; text-decoration: none;">Register</a>
+                        <a href="{{ url_for('unified_login') }}" class="nav-link" style="color: white; text-decoration: none;">Login</a>
+                    {% endif %}
+                </div>
             </div>
         </div>
     </nav>
+    {% endblock %}
 
     <main class="container">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }}">
-                        {{ message }}
-                    </div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-
-        {% block content %}{% endblock %}
+            {% block content %}{% endblock %}
     </main>
 
     <footer class="footer">

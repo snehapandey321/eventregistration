@@ -2,6 +2,7 @@ from flask import Flask, render_template, request, redirect, url_for, flash, ses
 import mysql.connector
 import os
 from werkzeug.utils import secure_filename
+from datetime import datetime
 
 app = Flask(__name__)
 app.secret_key = 'your-secret-key-here'
@@ -30,54 +31,6 @@ def get_db_connection():
     except mysql.connector.Error as err:
         print(f"Error connecting to database: {err}")
         return None
-
-def init_database():
-    connection = get_db_connection()
-    if connection:
-        cursor = connection.cursor()
-        
-        # Create admins table
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS admins (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                org_name VARCHAR(255) NOT NULL,
-                email VARCHAR(255) UNIQUE NOT NULL,
-                password VARCHAR(255) NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )
-        """)
-        
-        # Create events table
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS events (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                name VARCHAR(255) NOT NULL,
-                image_url TEXT,
-                location VARCHAR(255) NOT NULL,
-                price DECIMAL(10,2) NOT NULL,
-                description TEXT,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )
-        """)
-        
-        # Create registrations table
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS registrations (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                event_id INT NOT NULL,
-                full_name VARCHAR(255) NOT NULL,
-                email VARCHAR(255) NOT NULL,
-                phone VARCHAR(20) NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE
-            )
-        """)
-        
-        connection.commit()
-        cursor.close()
-        connection.close()
-
-init_database()
 
 @app.route('/')
 def index():
@@ -183,6 +136,9 @@ def admin_register():
 
 @app.route('/admin/login', methods=['GET', 'POST'])
 def admin_login():
+    # Clear any existing flash messages at the start
+    session.pop('_flashes', None)
+    
     if request.method == 'POST':
         email = request.form['email']
         password = request.form['password']
@@ -209,26 +165,28 @@ def admin_login():
 @app.route('/admin/dashboard')
 def admin_dashboard():
     if 'admin_id' not in session:
+        session.pop('_flashes', None)  # Clear any existing flash messages
         flash('Please login first!', 'error')
         return redirect(url_for('admin_login'))
     
     connection = get_db_connection()
     if connection:
         cursor = connection.cursor(dictionary=True)
-        # Use a scalar subquery for count to avoid ONLY_FULL_GROUP_BY issues
+        # Only show events created by the current admin
         cursor.execute("""
             SELECT 
                 e.*, 
                 (SELECT COUNT(*) FROM registrations r WHERE r.event_id = e.id) AS registration_count
             FROM events e
+            WHERE e.admin_id = %s
             ORDER BY e.created_at DESC
-        """)
+        """, (session['admin_id'],))
         events = cursor.fetchall()
         cursor.close()
         connection.close()
-        return render_template('admin_dashboard.html', events=events)
+        return render_template('admin_dashboard.html', events=events, now=datetime.now)
     
-    return render_template('admin_dashboard.html', events=[])
+    return render_template('admin_dashboard.html', events=[], now=datetime.now)
 
 @app.route('/admin/add_event', methods=['GET', 'POST'])
 def add_event():
@@ -275,11 +233,16 @@ def add_event():
         connection = get_db_connection()
         if connection:
             cursor = connection.cursor()
+            event_date = request.form['event_date']
+            if not event_date:
+                flash('Event date is required!', 'error')
+                return redirect(url_for('add_event'))
+
             try:
                 cursor.execute("""
-                    INSERT INTO events (name, image_url, location, price, description)
-                    VALUES (%s, %s, %s, %s, %s)
-                """, (name, image_url, location, price, description))
+                    INSERT INTO events (name, image_url, location, price, description, event_date, admin_id)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                """, (name, image_url, location, price, description, event_date, session['admin_id']))
                 connection.commit()
                 flash('Event added successfully!', 'success')
                 cursor.close()
@@ -302,14 +265,14 @@ def edit_event(event_id):
     if connection:
         cursor = connection.cursor(dictionary=True)
         
-        # First, fetch the event data
-        cursor.execute("SELECT * FROM events WHERE id = %s", (event_id,))
+        # First, fetch the event data and verify ownership
+        cursor.execute("SELECT * FROM events WHERE id = %s AND admin_id = %s", (event_id, session['admin_id']))
         event = cursor.fetchone()
         
         if not event:
             cursor.close()
             connection.close()
-            flash('Event not found!', 'error')
+            flash('Event not found or you do not have permission to edit it!', 'error')
             return redirect(url_for('admin_dashboard'))
         
         if request.method == 'POST':
@@ -356,9 +319,10 @@ def edit_event(event_id):
             
             try:
                 cursor.execute("""
-                    UPDATE events SET name = %s, image_url = %s, location = %s, price = %s, description = %s
-                    WHERE id = %s
-                """, (name, image_url, location, price, description, event_id))
+                    UPDATE events 
+                    SET name = %s, image_url = %s, location = %s, price = %s, description = %s
+                    WHERE id = %s AND admin_id = %s
+                """, (name, image_url, location, price, description, event_id, session['admin_id']))
                 connection.commit()
                 flash('Event updated successfully!', 'success')
                 cursor.close()
@@ -386,12 +350,20 @@ def delete_event(event_id):
     if connection:
         cursor = connection.cursor(dictionary=True)
         try:
-            # Get event info to delete associated image
-            cursor.execute("SELECT image_url FROM events WHERE id = %s", (event_id,))
+            # Get event info to delete associated image and verify ownership
+            cursor.execute("SELECT image_url FROM events WHERE id = %s AND admin_id = %s", 
+                         (event_id, session['admin_id']))
             event = cursor.fetchone()
             
+            if not event:
+                flash('Event not found or you do not have permission to delete it!', 'error')
+                cursor.close()
+                connection.close()
+                return redirect(url_for('admin_dashboard'))
+            
             # Delete the event
-            cursor.execute("DELETE FROM events WHERE id = %s", (event_id,))
+            cursor.execute("DELETE FROM events WHERE id = %s AND admin_id = %s", 
+                         (event_id, session['admin_id']))
             connection.commit()
             
             # Delete associated image file if it's a local upload
@@ -417,13 +389,14 @@ def view_event_registrations(event_id):
     connection = get_db_connection()
     if connection:
         cursor = connection.cursor(dictionary=True)
-        # Fetch event
-        cursor.execute("SELECT * FROM events WHERE id = %s", (event_id,))
+        # Fetch event and verify ownership
+        cursor.execute("SELECT * FROM events WHERE id = %s AND admin_id = %s", 
+                      (event_id, session['admin_id']))
         event = cursor.fetchone()
         if not event:
             cursor.close()
             connection.close()
-            flash('Event not found!', 'error')
+            flash('Event not found or you do not have permission to view its registrations!', 'error')
             return redirect(url_for('admin_dashboard'))
 
         # Fetch registrations
