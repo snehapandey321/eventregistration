@@ -421,5 +421,39 @@ def admin_logout():
     flash('Logged out successfully!', 'success')
     return redirect(url_for('index'))
 
+# Enhanced search and filter functionality
+@app.route('/search_events', methods=['GET'])
+def search_events():
+    search_query = request.args.get('q', '').strip()
+    location_filter = request.args.get('location', '').strip()
+    
+    connection = get_db_connection()
+    if connection:
+        cursor = connection.cursor(dictionary=True)
+        
+        # Build search query
+        query = "SELECT * FROM events WHERE 1=1"
+        params = []
+        
+        if search_query:
+            query += " AND (name LIKE %s OR description LIKE %s)"
+            search_param = f"%{search_query}%"
+            params.extend([search_param, search_param])
+        
+        if location_filter:
+            query += " AND location LIKE %s"
+            params.append(f"%{location_filter}%")
+        
+        query += " ORDER BY created_at DESC"
+        
+        cursor.execute(query, params)
+        events = cursor.fetchall()
+        cursor.close()
+        connection.close()
+        
+        return render_template('search_results.html', events=events, search_query=search_query, location_filter=location_filter)
+    
+    return render_template('search_results.html', events=[], search_query=search_query, location_filter=location_filter)
+
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=True, host='0.0.0.0', port=3000)

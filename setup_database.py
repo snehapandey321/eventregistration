@@ -163,7 +163,8 @@ def main():
     print("3. Update existing tables if needed")
     print()
     
-    input("Press Enter to continue...")
+    # input("Press Enter to continue...")
+    print("Continuing automatically...")
     print()
     
     # Create database
