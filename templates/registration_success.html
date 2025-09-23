@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registration Successful - Event Registration System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .success-container {
+            max-width: 500px;
+            margin: 80px auto;
+            padding: 30px;
+            background: #f8fff8;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+        .success-icon {
+            font-size: 3em;
+            color: #27ae60;
+            margin-bottom: 20px;
+        }
+        .success-title {
+            font-size: 2em;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        .success-message {
+            color: #555;
+            font-size: 1.1em;
+            margin-bottom: 30px;
+        }
+        .back-link {
+            color: #3498db;
+            text-decoration: none;
+            font-size: 1.1em;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="success-container">
+        <div class="success-icon">✅</div>
+        <div class="success-title">Registration Successful!</div>
+        <div class="success-message">
+            You have successfully registered for the event.<br>
+            You will receive a phone call from the event organizer for confirmation or event details.
+        </div>
+        <a href="{{ url_for('user_dashboard') }}" class="back-link">Go to Dashboard</a>
+    </div>
+</body>
+</html>

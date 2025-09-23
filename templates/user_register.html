@@ -108,7 +108,7 @@
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
                 {% for category, message in messages %}
-                    {% if 'logout' not in message.lower() %}
+                    {% if not ('logged out' in message.lower() or 'logout' in message.lower()) %}
                         <div class="alert alert-{{ category }}">{{ message }}</div>
                     {% endif %}
                 {% endfor %}
@@ -129,6 +129,9 @@
             <div class="form-group">
                 <label for="phone">Phone Number:</label>
                 <input type="tel" id="phone" name="phone" required>
+                <div style="margin-top: 5px; color: #888; font-size: 0.97em;">
+                    You may receive a phone call from the event organizer for confirmation or event details.
+                </div>
             </div>
             
             <div class="form-group">

@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block title %}Contact Requests - Super Admin{% endblock %}
+
+{% block content %}
+<div class="contact-requests-container">
+    <h2>Contact Requests</h2>
+    
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    
+    <div class="filters">
+        <select id="status-filter" onchange="filterRequests()">
+            <option value="all">All Requests</option>
+            <option value="pending">Pending</option>
+            <option value="contacted">Contacted</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+        </select>
+    </div>
+
+    <div class="requests-grid">
+        {% for request in contact_requests %}
+            <div class="request-card" data-status="{{ request.status }}">
+                <div class="request-header">
+                    <span class="status-badge {{ request.status }}">{{ request.status|title }}</span>
+                    <span class="date">{{ request.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                </div>
+                
+                <div class="request-body">
+                    <h3>{{ request.org_name }}</h3>
+                    <p><strong>Contact Person:</strong> {{ request.contact_person }}</p>
+                    <p><strong>Email:</strong> {{ request.email }}</p>
+                    <p><strong>Phone:</strong> {{ request.phone }}</p>
+                    <p class="message"><strong>Message:</strong> {{ request.message }}</p>
+                    
+                    {% if request.notes %}
+                        <div class="notes">
+                            <strong>Notes:</strong>
+                            <p>{{ request.notes }}</p>
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <div class="request-actions">
+                    {% if request.status == 'pending' %}
+                        <button onclick="updateStatus({{ request.id }}, 'contacted')" class="btn-contacted">
+                            Mark as Contacted
+                        </button>
+                    {% endif %}
+                    
+                    {% if request.status in ['pending', 'contacted'] %}
+                        <button onclick="updateStatus({{ request.id }}, 'approved')" class="btn-approve">
+                            Approve
+                        </button>
+                        <button onclick="updateStatus({{ request.id }}, 'rejected')" class="btn-reject">
+                            Reject
+                        </button>
+                    {% endif %}
+                    
+                    <button onclick="addNote({{ request.id }})" class="btn-note">
+                        Add Note
+                    </button>
+                </div>
+            </div>
+        {% else %}
+            <p class="no-requests">No contact requests found.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<div id="note-modal" class="modal">
+    <div class="modal-content">
+        <span class="close">&times;</span>
+        <h3>Add Note</h3>
+        <form id="note-form" method="POST">
+            <textarea name="note" rows="4" required></textarea>
+            <button type="submit">Save Note</button>
+        </form>
+    </div>
+</div>
+
+<style>
+.contact-requests-container {
+    max-width: 1200px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+}
+
+.filters {
+    margin-bottom: 2rem;
+}
+
+.filters select {
+    padding: 0.5rem 1rem;
+    border-radius: 5px;
+    border: 1px solid #ddd;
+}
+
+.requests-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.5rem;
+}
+
+.request-card {
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+}
+
+.request-header {
+    padding: 1rem;
+    background: #f8f9fa;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.status-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 15px;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.status-badge.pending { background: #fff3cd; color: #856404; }
+.status-badge.contacted { background: #cce5ff; color: #004085; }
+.status-badge.approved { background: #d4edda; color: #155724; }
+.status-badge.rejected { background: #f8d7da; color: #721c24; }
+
+.request-body {
+    padding: 1rem;
+}
+
+.request-body h3 {
+    margin: 0 0 1rem;
+    color: #2c3e50;
+}
+
+.request-body p {
+    margin: 0.5rem 0;
+    color: #666;
+}
+
+.request-body .message {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid #eee;
+}
+
+.notes {
+    margin-top: 1rem;
+    padding: 1rem;
+    background: #f8f9fa;
+    border-radius: 5px;
+}
+
+.request-actions {
+    padding: 1rem;
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.request-actions button {
+    padding: 0.5rem 1rem;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: opacity 0.3s ease;
+}
+
+.request-actions button:hover {
+    opacity: 0.9;
+}
+
+.btn-contacted { background: #007bff; color: white; }
+.btn-approve { background: #28a745; color: white; }
+.btn-reject { background: #dc3545; color: white; }
+.btn-note { background: #6c757d; color: white; }
+
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.modal-content {
+    background: white;
+    margin: 15% auto;
+    padding: 2rem;
+    width: 80%;
+    max-width: 500px;
+    border-radius: 10px;
+    position: relative;
+}
+
+.close {
+    position: absolute;
+    right: 1rem;
+    top: 1rem;
+    font-size: 1.5rem;
+    cursor: pointer;
+}
+
+#note-form textarea {
+    width: 100%;
+    padding: 0.75rem;
+    margin: 1rem 0;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+}
+
+#note-form button {
+    background: #2c3e50;
+    color: white;
+    padding: 0.75rem 1.5rem;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+@media (max-width: 768px) {
+    .requests-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<script>
+function filterRequests() {
+    const status = document.getElementById('status-filter').value;
+    const cards = document.querySelectorAll('.request-card');
+    
+    cards.forEach(card => {
+        if (status === 'all' || card.dataset.status === status) {
+            card.style.display = 'block';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+}
+
+function updateStatus(id, status) {
+    fetch(`/super_admin/contact_request/${id}/status`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ status: status })
+    }).then(() => window.location.reload());
+}
+
+function addNote(id) {
+    const modal = document.getElementById('note-modal');
+    const form = document.getElementById('note-form');
+    const closeBtn = document.getElementsByClassName('close')[0];
+    
+    modal.style.display = 'block';
+    form.action = `/super_admin/contact_request/${id}/note`;
+    
+    closeBtn.onclick = () => modal.style.display = 'none';
+    window.onclick = (e) => {
+        if (e.target == modal) modal.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}

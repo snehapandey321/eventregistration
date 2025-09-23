@@ -160,6 +160,13 @@
         {% endwith %}
 
         <!-- Statistics Cards -->
+        <!-- Quick Links -->
+        <div style="margin-bottom: 30px;">
+            <a href="{{ url_for('view_contact_requests') }}" class="btn btn-primary" style="font-size: 1.1em;">
+                📧 View Contact Requests
+            </a>
+        </div>
+
         <div class="stats-grid">
             <div class="stat-card">
                 <div class="stat-number">{{ total_users }}</div>
@@ -180,6 +187,10 @@
             <div class="stat-card">
                 <div class="stat-number">{{ total_registrations }}</div>
                 <div class="stat-label">Total Registrations</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ pending_contacts }}</div>
+                <div class="stat-label">Pending Contact Requests</div>
             </div>
         </div>
 
@@ -228,6 +239,42 @@
         {% if not admins %}
         <div style="text-align: center; padding: 40px; color: #666;">
             <p>No organizers found. <a href="{{ url_for('create_admin') }}">Create the first organizer</a>.</p>
+        </div>
+        {% endif %}
+
+        <!-- Events Listed by Organizers -->
+        <div class="section-header" style="margin-top:40px;">
+            <h2>📅 Events Listed by Organizers</h2>
+        </div>
+        <div class="admins-table">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Event Name</th>
+                        <th>Organizer</th>
+                        <th>Location</th>
+                        <th>Date</th>
+                        <th>Price</th>
+                        <th>Created At</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for event in all_events %}
+                    <tr>
+                        <td>{{ event.name }}</td>
+                        <td>{{ event.organizer_name }}<br><small>{{ event.organizer_email }}</small></td>
+                        <td>{{ event.location }}</td>
+                        <td>{{ event.event_date.strftime('%Y-%m-%d') if event.event_date else '' }}</td>
+                        <td>{{ event.price }}</td>
+                        <td>{{ event.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if not all_events %}
+        <div style="text-align: center; padding: 40px; color: #666;">
+            <p>No events found.</p>
         </div>
         {% endif %}
     </div>

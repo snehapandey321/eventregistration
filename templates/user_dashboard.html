@@ -155,7 +155,7 @@
     <div class="dashboard-header">
         <div class="container">
             <h1>🎫 My Events</h1>
-            <p>Welcome back, {{ session.user_name }}!</p>
+            <p style="color: #fff;">Welcome back, {{ session.user_name }}!</p>
         </div>
     </div>
 
@@ -167,6 +167,30 @@
                 {% endfor %}
             {% endif %}
         {% endwith %}
+
+        <!-- Notifications Section -->
+        <div class="events-section" style="margin-bottom: 40px;">
+            <div class="section-header">
+                <h2>🔔 Notifications</h2>
+            </div>
+            {% if notifications and notifications|length > 0 %}
+                <ul style="list-style: none; padding: 0;">
+                    {% for note in notifications %}
+                    <li style="background: #f8f9fa; border-left: 4px solid #3498db; margin-bottom: 12px; padding: 15px 18px; border-radius: 6px; color: #333; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div style="font-size: 1.05em;">{{ note.message }}</div>
+                            <div style="font-size: 0.9em; color: #888; margin-top: 4px;">{{ note.created_at.strftime('%b %d, %Y %I:%M %p') }}</div>
+                        </div>
+                        <form method="POST" action="{{ url_for('delete_notification', notification_id=note.id) }}" style="margin-left: 20px;">
+                            <button type="submit" class="btn btn-danger" style="padding: 4px 10px; font-size: 0.95em;" onclick="return confirm('Remove this notification?');">Remove</button>
+                        </form>
+                    </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <div style="color: #888; padding: 10px 0 20px 0;">No notifications yet.</div>
+            {% endif %}
+        </div>
 
         <div class="events-section">
             <div class="section-header">
@@ -186,13 +210,15 @@
                             <div class="event-location">📍 {{ registration.location }}</div>
                             <div class="event-date">📅 {{ registration.event_date.strftime('%B %d, %Y at %I:%M %p') }}</div>
                             <div class="event-price">💰 Rs {{ "%.2f"|format(registration.price) }}</div>
-                            
                             <div class="registration-info">
                                 <h4>Registration Details</h4>
                                 <p><strong>Name:</strong> {{ registration.full_name }}</p>
                                 <p><strong>Email:</strong> {{ registration.email }}</p>
                                 <p><strong>Phone:</strong> {{ registration.phone }}</p>
                                 <p><strong>Registered:</strong> {{ registration.created_at.strftime('%B %d, %Y at %I:%M %p') }}</p>
+                                <form method="POST" action="{{ url_for('cancel_registration', registration_id=registration.id) }}" style="margin-top:10px;">
+                                    <button type="submit" class="btn btn-danger" onclick="return confirm('Are you sure you want to cancel your registration for this event?');">Cancel Registration</button>
+                                </form>
                             </div>
                         </div>
                     </div>
@@ -202,7 +228,7 @@
                 <div class="no-events">
                     <h3>No events registered yet</h3>
                     <p>You haven't registered for any events yet. Browse our available events and register for the ones that interest you!</p>
-                    <a href="{{ url_for('index') }}" class="btn btn-primary">Browse Events</a>
+                    <a href="{{ url_for('index') }}" class="btn btn-primary" style="color: #fff;">Browse Events</a>
                 </div>
             {% endif %}
         </div>
